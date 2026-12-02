@@ -21,48 +21,54 @@ Together, this is a small activity log that connects what you did with what you 
 This is the as-is picture. Update it when a refactor moves a responsibility out of `app.py`.
 
 ```mermaid
-graph TB
+flowchart TB
     client[HTTP client]
 
-    subgraph Handlers
-        getAct[GET activities]
-        postAct[POST activities]
-        postLog[POST log]
-        undo[POST undo]
-        getNotes[GET notices]
-        getCal[GET calories]
-        postUser[POST user]
-        stats[GET stats]
-        targets[GET targets]
+    subgraph Handlers["app.py routes"]
+        getAct["GET /activities"]
+        postAct["POST /activities"]
+        postLog["POST /log"]
+        undo["POST /log/undo"]
+        getNotes["GET /notices"]
+        getCal["GET /calories"]
+        postUser["POST /user"]
+        stats["GET /stats"]
+        targets["GET /targets"]
     end
 
-    client --> Handlers
-    getAct ~~~ postAct
-    postAct ~~~ postLog
-    postLog ~~~ undo
-    undo ~~~ getNotes
-    getNotes ~~~ getCal
-    getCal ~~~ postUser
-    postUser ~~~ stats
-    stats ~~~ targets
+    subgraph Data["data/ JSON files"]
+        acts[(activities.json)]
+        logs[(logs.json)]
+        notes[(notices.json)]
+        user[(user.json)]
+    end
 
-    getAct -->|reads| a1[activities.json]
-    postAct -->|writes| a2[activities.json]
-    postLog -->|reads| a3[activities.json]
-    postLog -->|writes| logs1[logs.json]
-    postLog -->|writes| notes1[notices.json]
-    undo -->|writes| logs2[logs.json]
-    getNotes -->|reads| notes2[notices.json]
-    getCal -->|reads| logs3[logs.json]
-    getCal -->|reads| a4[activities.json]
-    postUser -->|writes| user1[user.json]
-    stats -->|reads| requests[REQUESTS]
-    targets -->|reads| user2[user.json]
-    targets -->|reads| logs4[logs.json]
-    targets -->|reads| a5[activities.json]
-    targets --> bands[LIFESTYLE_ACTIVITY]
-    bands --> names[ACTIVITY_FOR_API]
-    names -->|calls| macros[Macros API]
+    subgraph Memory["tables in app.py"]
+        bands[LIFESTYLE_ACTIVITY]
+        names[ACTIVITY_FOR_API]
+        requests[REQUESTS]
+    end
+
+    macros[Macros API]
+
+    client --> Handlers
+    getAct -->|reads| acts
+    postAct -->|reads, writes| acts
+    postLog -->|reads| acts
+    postLog -->|reads, writes| logs
+    postLog -->|reads, writes| notes
+    undo -->|reads, writes| logs
+    getNotes -->|reads| notes
+    getCal -->|reads| logs
+    getCal -->|reads| acts
+    postUser -->|writes| user
+    targets -->|reads| user
+    targets -->|reads| logs
+    targets -->|reads| acts
+    targets -->|"weekly kcal → level"| bands
+    targets -->|"level → API name"| names
+    targets -->|"HTTP call: profile + activity"| macros
+    stats -->|reads| requests
     Handlers -->|each call updates| requests
 ```
 
