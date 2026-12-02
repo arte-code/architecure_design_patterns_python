@@ -1,7 +1,10 @@
+from datetime import datetime
 from functools import wraps
 
-from datetime import datetime
-from app import REQUESTS
+from flask import request
+
+REQUESTS = {"count": 0, "last_path": None, "last_seconds": None}
+
 
 def request_log(view):
     @wraps(view)
@@ -14,5 +17,5 @@ def request_log(view):
         finally:
             REQUESTS["last_seconds"] = (datetime.now() - started).total_seconds()
             print("request", REQUESTS["count"], request.path, REQUESTS["last_seconds"])
-    
+
     return wrapper
