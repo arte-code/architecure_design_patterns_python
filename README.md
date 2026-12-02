@@ -1,6 +1,6 @@
 # architecure_design_patterns_python
 
-A small calorie app for the architecture and design-patterns labs. One Python file stores activities, workout logs, and a user profile in local JSON files, then asks a public macros service for daily diet targets.
+A small calorie app for the architecture and design-patterns labs. The routes live in `app.py` and store activities, workout logs, and a user profile in local JSON files, then ask a public macros service for daily diet targets. Request logging lives in its own decorator, and the request counter is a singleton.
 
 ## What you can achieve
 
@@ -24,6 +24,8 @@ This is the as-is picture. Update it when a refactor moves a responsibility out 
 flowchart TB
     client[HTTP client]
 
+    log["@request_log<br/>decorators/request_log.py"]
+
     subgraph Handlers["app.py routes"]
         getAct["GET /activities"]
         postAct["POST /activities"]
@@ -46,12 +48,15 @@ flowchart TB
     subgraph Memory["tables in app.py"]
         bands[LIFESTYLE_ACTIVITY]
         names[ACTIVITY_FOR_API]
-        requests[REQUESTS]
     end
+
+    counter["Requests singleton<br/>singletone/requests.py"]
 
     macros[Macros API]
 
-    client --> Handlers
+    client --> log
+    log -->|wraps every route| Handlers
+    log -->|"updates count, last_path, last_seconds"| counter
     getAct -->|reads| acts
     postAct -->|reads, writes| acts
     postLog -->|reads| acts
@@ -68,8 +73,7 @@ flowchart TB
     targets -->|"weekly kcal → level"| bands
     targets -->|"level → API name"| names
     targets -->|"HTTP call: profile + activity"| macros
-    stats -->|reads| requests
-    Handlers -->|each call updates| requests
+    stats -->|reads| counter
 ```
 
 ## What it does
