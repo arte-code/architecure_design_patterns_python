@@ -45,7 +45,12 @@ flowchart TB
         user[(user.json)]
     end
 
-    subgraph Memory["tables in app.py"]
+    factories["factories/records.py<br/>create_* factories"]
+    builder["CaloriesResponseBuilder<br/>builders/calories_response.py"]
+    models["dataclasses<br/>models/data.py"]
+    enums["ActivityLevel, Gender, Period<br/>models/enums.py"]
+
+    subgraph Const["models/const.py"]
         bands[LIFESTYLE_ACTIVITY]
         names[ACTIVITY_FOR_API]
     end
@@ -74,6 +79,13 @@ flowchart TB
     targets -->|"level → API name"| names
     targets -->|"HTTP call: profile + activity"| macros
     stats -->|reads| counter
+    Handlers -->|"build requests, records, responses"| factories
+    getCal -->|"set_window, add_totals, add_logs, get_result"| builder
+    builder -->|create_calories_log| factories
+    factories -->|creates| models
+    builder -->|creates CaloriesResponse| models
+    models --> enums
+    Const --> enums
 ```
 
 ## What it does
@@ -82,7 +94,7 @@ Ten activities in `data/activities.json` each have calories burned per 60 minute
 
 `data/user.json` holds one profile: age, gender, weight, height, and a goal of `lose`, `maintain`, or `gain`. Saving again replaces that profile.
 
-`GET /targets` sums the calories burned in the requested period and scales that total to a week (a day is multiplied by 7, a month by 7/30). It compares the weekly total with `LIFESTYLE_ACTIVITY` in `app.py` and picks the highest lifestyle whose minimum the user has reached. That level is sent to the public macros calculator, which returns daily calories, protein, carbohydrates, and fat.
+`GET /targets` sums the calories burned in the requested period and scales that total to a week (a day is multiplied by 7, a month by 7/30). It compares the weekly total with `LIFESTYLE_ACTIVITY` in `models/const.py` and picks the highest lifestyle whose minimum the user has reached. That level is sent to the public macros calculator, which returns daily calories, protein, carbohydrates, and fat.
 
 | Lifestyle in this app | Value sent to the calculator |
 |---|---|

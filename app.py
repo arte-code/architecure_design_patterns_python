@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 
 from flask import Flask, jsonify, request
 
+from builders.calories_response import CaloriesResponseBuilder
 from decorators.request_log import request_log
 from factories.records import (
     WEEKLY_GOAL,
@@ -15,7 +16,6 @@ from factories.records import (
     create_activity_records,
     create_activity_request,
     create_activity_response,
-    create_calories_log,
     create_error,
     create_log_records,
     create_log_request,
@@ -289,18 +289,13 @@ def calories():
 
         burned = burned_calories(activity.calories_per_60_min, row.minutes)
         total = total + burned
-        matched.append(create_calories_log(row, burned))
+        matched.append((row, burned))
 
-    return jsonify(
-        {
-            "period": incoming.period,
-            "from": start.strftime("%Y-%m-%dT%H:%M:%S"),
-            "to": now.strftime("%Y-%m-%dT%H:%M:%S"),
-            "total_calories": total,
-            "count": len(matched),
-            "logs": [asdict(line) for line in matched],
-        }
-    )
+    builder = CaloriesResponseBuilder()
+    builder.set_window(incoming.period, start, now)
+    builder.add_totals(total, len(matched))
+    builder.add_logs(matched)
+    return jsonify(builder.get_result().to_dict())
 
 
 @app.route("/user", methods=["POST"])
